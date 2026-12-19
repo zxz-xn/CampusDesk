@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; media-src 'self' blob:; base-uri 'none'; form-action 'none'; frame-src 'none'; object-src 'none'">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>CampusDesk · 宿舍电脑</title>
+  <link rel="stylesheet" href="./style.css">
+  <script src="./renderer.js" defer></script>
+</head>
+<body data-phase="off">
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 40 40" width="37" height="37" fill="none" aria-hidden="true">
+          <rect width="40" height="40" rx="12" fill="#0a514a"/>
+          <path d="M12 25H9V11h20v5M13 29h6m-3-4v4" stroke="#e5fff5" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+          <rect x="20" y="17" width="12" height="14" rx="2.5" stroke="#87e4b8" stroke-width="2.5"/>
+          <circle cx="26" cy="27.5" r="1.2" fill="#87e4b8"/>
+        </svg>
+      CampusDesk
+      <span>Windows 宿主端 · 1.0</span>
+    </div>
+    <span id="status" role="status">远程访问已关闭</span>
+  </header>
+  <main>
+    <div class="settings">
+      <section class="device">
+        <svg class="monitor" viewBox="0 0 280 218" aria-hidden="true" fill="none">
+          <defs>
+              <linearGradient id="sky" x1="0" x2="0" y1="0" y2="1">
+                <stop stop-color="#88c4c8"/><stop offset=".7" stop-color="#faeace"/>
+              </linearGradient>
+              <linearGradient id="case" x1="0" x2="1" y1="0" y2=".7">
+                <stop stop-color="#475f64"/><stop offset="1" stop-color="#132e31"/>
+              </linearGradient>
+              <g id="hills">
+                <path fill="url(#sky)" d="M0 0h224v135H0z"/>
+                <circle fill="#fff6d6" cx="149" cy="51" r="23"/>
+                <path fill="#80b2a6" d="M0 90Q28 40 70 60T150 72Q203 44 224 43V135H0"/>
+                <path fill="#448b83" d="M0 61Q38 60 87 93T224 64V135H0"/>
+                <path fill="#1c6760" d="M0 110C48 95 73 120 122 96S193 63 224 86V135H0"/>
+                <path fill="#0e4744" d="M0 89Q39 89 96 115T224 95V135H0"/>
+                <path d="M38 37q5-2 9 3 3-6 9-6M61 27q4 0 6 3 2-4 6-4" stroke="#2a6563" stroke-width="1.7" stroke-linecap="round"/>
+              </g>
+            </defs>
+          <ellipse cx="140" cy="202" rx="111" ry="9" fill="#c1dbd2"/>
+          <path d="M119 153h42l6 40h-54z" fill="#6a898a"/>
+          <path d="M87 195q0-4 7-4h92q7 0 7 4v4H87z" fill="#304e51"/>
+          <rect x="20" y="12" width="240" height="158" rx="12" fill="url(#case)"/>
+          <use href="#hills" x="28" y="20"/>
+          <circle cx="140" cy="162" r="2" fill="#95aeb0"/>
+        </svg>
+        <div class="identity">
+          <h1>宿舍电脑</h1>
+          <p id="detail" aria-live="polite">允许后，仅在已绑定设备连接时共享主屏。</p>
+        </div>
+        <div class="actions">
+          <button type="button" class="primary" id="toggle">允许远程</button>
+          <button type="button" class="light" id="hangup" disabled>断开会话</button>
+        </div>
+      </section>
+      <section id="displayBlock" hidden>
+        <div class="displayHeading">
+          <h2>隐私与光标</h2>
+          <button type="button" id="shadeNow" class="light" hidden>本次黑屏</button>
+        </div>
+        <div class="displayOptions">
+          <label>本机隐私屏
+            <select id="shadePolicy" aria-describedby="shadeHint escapeHint">
+              <option value="off">关闭</option>
+              <option value="auto">连接时自动黑屏</option>
+              <option value="manual">允许手动黑屏</option>
+            </select>
+          </label>
+          <label>光标与采集
+            <select id="captureMode" aria-describedby="shadeHint">
+              <option value="single">只保留 iPad 光标</option>
+              <option value="windows">显示电脑光标</option>
+              <option id="compatOption" value="compat">兼容采集（0.4）</option>
+            </select>
+          </label>
+        </div>
+        <p id="shadeHint" aria-live="polite"></p>
+        <p id="escapeHint" hidden>本机按 <kbd>Ctrl + Alt + Shift + B</kbd> 恢复并断开，键鼠不锁定。</p>
+      </section>
+      <section class="service">
+        <h2><label for="endpoint">连接服务</label></h2>
+        <div class="address">
+          <input id="endpoint" type="url" value="http://127.0.0.1:8787" placeholder="请输入已部署的 HTTPS 服务地址" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="addressHint">
+          <button type="button" id="local" class="light">本机联调</button>
+        </div>
+        <p id="addressHint">配对后不需更改地址，断开不会删除绑定。</p>
+      </section>
+      <section class="access">
+        <div>
+          <h2>已绑定设备</h2>
+          <p id="bound">暂无绑定设备</p>
+        </div>
+        <div class="bindingActions">
+          <button type="button" id="switch" class="light" hidden>更换入口</button>
+          <button type="button" id="revoke" class="warning" disabled>解除绑定</button>
+        </div>
+      </section>
+    </div>
+    <section id="pairPanel" class="pair">
+      <h2 id="pairTitle">绑定 iPad</h2>
+      <p id="pairHint">在 iPad 客户端扫码；只需绑定一次。</p>
+      <div class="qrBox">
+        <img id="qr" alt="一次性配对二维码" hidden>
+        <div id="qrEmpty">
+          <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" aria-hidden="true">
+            <path d="M7 20V11Q7 7 11 7H20M44 7H53Q57 7 57 11V20M7 44V53Q7 57 11 57H20M44 57H53Q57 57 57 53V44"/>
+            <rect x="20" y="16" width="24" height="32" rx="4"/>
+            <path d="M30 43h4M26 29h12M32 23v12"/>
+          </svg>
+          <span>等待生成配对码</span>
+        </div>
+      </div>
+      <p id="expires">请先开启远程访问</p>
+      <button type="button" id="generate" class="primary" disabled>生成配对码</button>
+      <button type="button" id="copy" class="text" disabled title="仅用于本机浏览器联调，不要将配对链接发给他人">复制配对链接</button>
+    </section>
+    <section id="standbyPanel" hidden>
+      <div class="eyebrow">已配对 · 不用再次扫码</div>
+      <h2>远程偏好</h2>
+      <label class="setting">
+        <input id="automatic" type="checkbox">
+        <span><strong>登录 Windows 后自动就绪</strong><small id="autoHint">仅限这台已绑定的 iPad。锁屏时暂停，解锁后恢复待机。</small></span>
+      </label>
+      <label class="setting">
+        <input id="keepAwake" type="checkbox">
+        <span><strong>待机时防止自动睡眠</strong><small>不阻止锁屏或手动休眠，可能增加耗电。</small></span>
+      </label>
+      <label class="quality" for="quality">画质上限 · 可在连接中切换</label>
+      <select id="quality" aria-describedby="qualityHint">
+        <option value="native">原画　2560 × 1600 · 60 帧</option>
+        <option value="reading">阅读　2560 × 1600 · 30 帧</option>
+        <option value="sharp">清晰　1440p · 60 帧</option>
+        <option value="balanced">均衡　1080p · 60 帧</option>
+        <option value="smooth">流畅　720p · 60 帧</option>
+      </select>
+      <p id="qualityHint"></p>
+      <div class="readout"><strong>实际连接</strong><p id="path"></p><p id="capture"></p><p id="numbers"></p></div>
+      <p id="networkNote"></p>
+    </section>
+  </main>
+  <footer>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M12 2 4 5v6c0 5.3 3.9 9.2 8 11 4.1-1.8 8-5.7 8-11V5zM8.5 12l2.3 2.3L16 9"/>
+    </svg>
+    最小化到托盘保持在线；「断开会话」保留待机，「停止远程」会取消登录启动。
+  </footer>
+  <div id="pending" role="dialog" aria-modal="true" aria-labelledby="confirmTitle" aria-describedby="confirmHint" hidden>
+    <section class="request">
+      <h2 id="confirmTitle">确认绑定这台设备？</h2>
+      <p id="confirmHint">请核对 iPad 上显示的数字。只有两端一致，且本次操作由你发起时，才允许绑定。</p>
+      <output id="code"></output>
+      <div class="actions">
+        <button type="button" id="reject" class="light">拒绝</button>
+        <button type="button" id="approve" class="primary">确认绑定</button>
+      </div>
+    </section>
+  </div>
+</body>
+</html>

@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#f4f7f6">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="CampusDesk">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" sizes="180x180" href="./icon.png">
+  <title>CampusDesk · 我的设备</title>
+  <link rel="stylesheet" href="./style.css">
+  <script src="./ui.js" defer></script>
+</head>
+<body data-phase="loading">
+  <div id="home">
+    <header>
+      <div class="brand">
+        <svg viewBox="0 0 40 40" width="37" height="37" fill="none" aria-hidden="true">
+          <rect width="40" height="40" rx="12" fill="#0a514a"/>
+          <path d="M12 25H9V11h20v5M13 29h6m-3-4v4" stroke="#e5fff5" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+          <rect x="20" y="17" width="12" height="14" rx="2.5" stroke="#87e4b8" stroke-width="2.5"/>
+          <circle cx="26" cy="27.5" r="1.2" fill="#87e4b8"/>
+        </svg>
+        CampusDesk <span class="edition">随连版 1.0</span>
+      </div>
+      <button id="help" class="quiet" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.4 9a2.7 2.7 0 1 1 4.4 2.2Q12 12.3 12 13.5M12 16.5v.2"/></svg>
+        使用帮助
+      </button>
+    </header>
+    <main>
+      <h1>我的设备</h1>
+      <article id="card">
+        <div class="art" aria-hidden="true">
+          <svg viewBox="0 0 360 275" fill="none">
+            <defs>
+              <linearGradient id="sky" x1="0" x2="0" y1="0" y2="1">
+                <stop stop-color="#88c4c8"/><stop offset=".7" stop-color="#faeace"/>
+              </linearGradient>
+              <linearGradient id="case" x1="0" x2="1" y1="0" y2=".7">
+                <stop stop-color="#475f64"/><stop offset="1" stop-color="#132e31"/>
+              </linearGradient>
+              <g id="hills">
+                <path fill="url(#sky)" d="M0 0h224v135H0z"/>
+                <circle fill="#fff6d6" cx="149" cy="51" r="23"/>
+                <path fill="#80b2a6" d="M0 90Q28 40 70 60T150 72Q203 44 224 43V135H0"/>
+                <path fill="#448b83" d="M0 61Q38 60 87 93T224 64V135H0"/>
+                <path fill="#1c6760" d="M0 110C48 95 73 120 122 96S193 63 224 86V135H0"/>
+                <path fill="#0e4744" d="M0 89Q39 89 96 115T224 95V135H0"/>
+                <path d="M38 37q5-2 9 3 3-6 9-6M61 27q4 0 6 3 2-4 6-4" stroke="#2a6563" stroke-width="1.7" stroke-linecap="round"/>
+              </g>
+            </defs>
+            <circle cx="183" cy="135" r="124" fill="#dbefe6"/>
+            <ellipse cx="182" cy="235" rx="145" ry="10" fill="#c1dbd2"/>
+            <path d="M142 186h42l6 40h-54z" fill="#6a898a"/>
+            <path d="M110 228q0-4 7-4h92q7 0 7 4v4H110z" fill="#304e51"/>
+            <rect x="43" y="45" width="240" height="158" rx="12" fill="url(#case)"/>
+            <use href="#hills" x="51" y="53"/>
+            <circle cx="163" cy="195.5" r="2" fill="#95aeb0"/>
+            <rect x="226" y="111" width="96" height="125" rx="11" fill="#132f35" stroke="#e3f3ea" stroke-width="3"/>
+            <svg x="233" y="118" width="82" height="111" viewBox="95 0 99 135" overflow="hidden">
+              <use href="#hills"/>
+            </svg>
+            <path d="M263 224h22" stroke="white" stroke-width="2.5" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="info">
+          <div class="status" id="badge" role="status">正在载入</div>
+          <h2 id="title">正在读取设备</h2>
+          <p id="detail" aria-live="polite">请稍候…</p>
+          <output id="pairCode" aria-label="配对核对码" hidden></output>
+          <div class="actions">
+            <button id="scan" class="primary" type="button" hidden>扫码绑定</button>
+            <button id="primary" class="primary" type="button" hidden></button>
+            <button id="homeButton" class="quiet" type="button" hidden>我的设备</button>
+            <button id="retryPair" class="quiet" type="button" hidden>使用新配对码</button>
+          </div>
+        </div>
+      </article>
+      <p id="tip">请使用 Safari 的普通浏览窗口，保留配对记录。</p>
+    </main>
+  </div>
+  <section id="viewer" aria-label="远程桌面" hidden>
+    <video id="screen" aria-label="远程画面" playsinline muted autoplay tabindex="0" disablepictureinpicture></video>
+    <div id="panelBack" hidden></div>
+    <nav id="toolbar" aria-label="串流工具栏">
+      <button id="toggleBar" type="button" aria-controls="tools" aria-label="收起工具栏" aria-expanded="true">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg>
+      </button>
+      <div id="tools">
+        <button id="shadeButton" type="button" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="14" rx="3"/><path d="M8 21h8M12 18v3M6 14 18 8"/></svg>
+          <span id="shadeCaption">隐私屏</span>
+        </button>
+        <button id="settingsButton" type="button" aria-controls="sessionPanel" aria-expanded="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h5m4 0h9M3 18h9m4 0h5"/><circle cx="10" cy="6" r="2.5"/><circle cx="14" cy="18" r="2.5"/></svg>
+          <span>控制台</span>
+        </button>
+        <button id="diagnose" type="button" aria-controls="stats" aria-expanded="false" aria-label="连接信息">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20v-3m5 3v-8m5 8V8m5 12V4"/></svg>
+          <span>连接信息</span>
+        </button>
+      </div>
+      <button id="disconnect" type="button" aria-label="断开连接">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v9m-6.3-6A9 9 0 1 0 18.3 5"/></svg>
+        <span>断开连接</span>
+      </button>
+      <output id="stats" hidden></output>
+      <section id="sessionPanel" aria-label="远程控制台" hidden>
+        <div class="panelHeader">
+          <h2>远程控制台</h2>
+          <button id="panelClose" type="button" aria-label="收起控制台">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+          </button>
+        </div>
+        <div id="panelState">
+          <span id="panelIndicator" aria-hidden="true"></span>
+          <span id="panelMessage" role="status"></span>
+        </div>
+        <div class="panelRow">
+          <label for="remoteQuality">会话画质<small id="qualityLabel">仅本次连接生效</small></label>
+          <select id="remoteQuality" disabled>
+            <option value="native">原画 · 60 帧</option>
+            <option value="reading">阅读 · 30 帧</option>
+            <option value="sharp">清晰 · 1440p</option>
+            <option value="balanced">均衡 · 1080p</option>
+            <option value="smooth">流畅 · 720p</option>
+          </select>
+        </div>
+        <div class="panelRow">
+          <label for="remotePointer">单光标<small id="pointerNote">只保留 iPad 指针</small></label>
+          <button id="remotePointer" role="switch" type="button" aria-checked="false" disabled aria-label="只保留 iPad 光标"></button>
+        </div>
+        <div class="panelRow">
+          <label for="watchOnly">只看模式<small>暂停发送触控、键盘和鼠标</small></label>
+          <button id="watchOnly" role="switch" type="button" aria-label="只看模式" aria-checked="false"></button>
+        </div>
+        <div class="panelRow">
+          <label for="wake">保持 iPad 亮屏<small id="wakeNote">仅在远程窗口位于前台时</small></label>
+          <button id="wake" role="switch" type="button" aria-label="保持 iPad 亮屏" aria-checked="false"></button>
+        </div>
+        <h3>Windows 快捷键</h3>
+        <div id="quickKeys">
+          <button type="button" data-chord="escape">Esc</button>
+          <button type="button" data-chord="swap">切换窗口</button>
+          <button type="button" data-chord="desktop">显示桌面</button>
+          <button type="button" data-chord="undo">撤销</button>
+          <button type="button" data-chord="copy">复制</button>
+          <button type="button" data-chord="paste">粘贴</button>
+        </div>
+        <div class="panelFooter">
+          <button id="dock" type="button">工具栏移到底部</button>
+          <button id="fullscreen" type="button" hidden>全屏显示</button>
+        </div>
+      </section>
+    </nav>
+    <button id="unlockInput" type="button" hidden>只看中 · 恢复控制</button>
+    <output id="flash" role="status" hidden></output>
+  </section>
+  <dialog id="scanDialog" aria-labelledby="scanTitle">
+    <h2 id="scanTitle">扫描电脑配对码</h2>
+    <p id="scanNote" role="status"></p>
+    <video id="camera" playsinline muted autoplay disablepictureinpicture hidden></video>
+    <div class="actions">
+      <button id="cancelScan" type="button" class="primary">关闭相机</button>
+      <button id="pasteInstead" type="button" class="quiet">改用粘贴</button>
+    </div>
+  </dialog>
+  <dialog id="pairDialog" aria-labelledby="pasteTitle">
+    <h2 id="pasteTitle">用配对链接添加电脑</h2>
+    <p>在电脑上生成配对码，用 iPad 识别二维码后复制链接，回到这里粘贴。不要将链接发给别人。</p>
+    <form id="pasteForm" method="dialog" autocomplete="off">
+      <label for="pairUrl">本次配对链接</label>
+      <input type="password" id="pairUrl" maxlength="2304" autocorrect="off" autocapitalize="none" spellcheck="false" autocomplete="off" placeholder="长按此处粘贴" required>
+      <p id="pasteError" role="alert" hidden></p>
+      <div class="actions">
+        <button id="cancelPaste" type="button">取消</button>
+        <button type="submit" class="primary">下一步</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="guide" aria-labelledby="guideTitle">
+    <h2 id="guideTitle">如何连接电脑？</h2>
+    <ol>
+      <li>已经绑定？沿用原来的普通 Safari 窗口或主屏幕图标，不要清除网站数据。不同入口可能不共享绑定。</li>
+      <li>首次使用主屏幕：在 Safari 首页点「分享」→「添加到主屏幕」，如有「作为网页 App 打开」请打开。再从新图标进入。</li>
+      <li>在电脑点「允许远程」并生成配对码。已绑定 Safari 想换到主屏幕？在电脑点「更换入口」，确认前旧绑定仍有效。用 iPad 复制二维码里的链接，在要长期使用的窗口点「粘贴配对链接」，也可以直接在该窗口点「扫码绑定」。核对数字后只在电脑确认一次。</li>
+      <li>以后点电脑上的「登录 Windows 后自动就绪」，平时最小化到托盘。Windows 需已登录、未锁屏，电脑不能睡眠。不要关闭安全锁屏。</li>
+      <li>iPad 点「连接桌面」，用完点顶部「断开连接」。切回前台会尝试恢复被打断的会话；若已经退出，请再点连接。</li>
+      <li>新功能：未连接时在 Windows 选择「隐私与光标 → 连接时自动黑屏」。连接后，顶部「隐私屏」可随时切换，断开时恢复。本机按 Ctrl + Alt + Shift + B 可恢复并断开。</li>
+      <li>打开「控制台」可调整本次画质、切换单光标、暂停操作或使用 Windows 快捷键。复制和粘贴仅使用电脑剪贴板。</li>
+    </ol>
+    <p>外接键鼠可直接操作，触摸可点击和拖动。系统保留的快捷键可能由 iPad 处理。</p>
+    <form method="dialog" class="guideActions">
+      <button class="primary" type="submit" autofocus>知道了</button>
+      <button id="forget" class="quiet" type="button" hidden>移除本机记录</button>
+    </form>
+  </dialog>
+  <dialog id="confirm" aria-labelledby="confirmTitle">
+    <h2 id="confirmTitle">移除这台电脑？</h2>
+    <p>这会清除本浏览器的绑定记录，下次连接需要重新扫码。要撤销访问权限，请同时在电脑上解除绑定。</p>
+    <form method="dialog" class="actions">
+      <button class="quiet" type="submit" autofocus>取消</button>
+      <button id="confirmForget" class="primary" type="button">移除设备</button>
+    </form>
+  </dialog>
+  <noscript>请启用 JavaScript 后重新打开 CampusDesk。</noscript>
+</body>
+</html>

@@ -1,0 +1,18 @@
+{
+  "id": "/",
+  "name": "CampusDesk",
+  "short_name": "CampusDesk",
+  "lang": "zh-CN",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "theme_color": "#f4f7f6",
+  "background_color": "#f4f7f6",
+  "icons": [
+    {
+      "src": "/icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    }
+  ]
+}

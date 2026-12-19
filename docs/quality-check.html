@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';base-uri 'none';form-action 'none';frame-src 'none'">
+<title>CampusDesk · 画质对照</title>
+<style>
+*{box-sizing:border-box}
+:root{font:15px/1.55 "Segoe UI","Microsoft YaHei UI",sans-serif;color:#142a2e;background:#f1f6f4}
+body{margin:0}
+main{max-width:1296px;margin:auto;padding:clamp(18px,4vw,58px)}
+header,.brand,.head,.sub{display:flex;align-items:center;gap:12px}
+header{justify-content:space-between;border-bottom:1px solid #d5e3df;padding-bottom:18px}
+.brand{font-weight:700;font-size:20px;color:#074f43;letter-spacing:-.45px}
+.logo{width:30px;height:30px;display:grid;place-items:center;background:#07594d;border-radius:9px}
+.logo:before{content:'';border:1.6px solid #ebfff9;border-radius:3px;width:15px;height:11px;box-shadow:4px 4px 0 -2px #8fe4bb}
+.version,small{font-size:13px;color:#526b68;font-weight:400;letter-spacing:.1px}
+h1,h2,p{margin:0}
+h1{margin-top:26px;font-size:clamp(25px,3vw,36px);letter-spacing:-.9px}
+.lead{color:#425f5a;font-size:16px;max-width:900px;margin:5px 0 18px}
+#move{position:absolute;width:1px;height:1px;clip-path:inset(50%)}
+label{display:inline-flex;padding:11px 21px;border-radius:12px;background:#07594d;color:#fff;cursor:pointer;font-weight:600;user-select:none}
+#move:focus-visible+label{outline:3px solid #298bc5;outline-offset:3px}
+label .stop,#move:checked+label .start{display:none}
+#move:checked+label .stop{display:inline}
+#move:checked+label{background:#95402b}
+.hint{display:inline-block;margin-left:12px;color:#526c68;font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:20px}
+article,.sub{background:#fff;border:1px solid #d6e4df;border-radius:18px;overflow:hidden}
+.head{padding:14px 21px;background:#fff;border-bottom:1px solid #dae5e3;justify-content:space-between}
+h2{font-size:18px}
+.test{height:63px;padding:8px 20px 6px 75px;position:relative;line-height:1.23;white-space:nowrap}
+.test small{position:absolute;left:19px;top:10px;font-variant-numeric:tabular-nums}
+.test strong{font-weight:400;display:block}
+.test code{font:inherit;font-family:Consolas,monospace;color:#304d69}
+.line0{font-size:12px}.line1{font-size:14px}.line2{font-size:16px}.line3{font-size:18px}.line4{font-size:20px}
+.paper{height:315px;overflow:hidden}
+.strip{animation:slide 1.8s steps(315,end) infinite paused}
+#move:checked ~ .grid .strip{animation-play-state:running}
+@keyframes slide{to{transform:translateY(-315px)}}
+.ruler{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;padding:18px 20px;border-top:1px solid #ebefee}
+.ruler span{height:26px;--w:1px;background:repeating-linear-gradient(90deg,#19313b 0 var(--w),transparent var(--w) calc(2 * var(--w)))}
+.ruler span:nth-child(2){--w:2px}.ruler span:nth-child(3){--w:3px}.ruler span:nth-child(4){--w:4px}
+.color{height:62px;padding:18px 20px;border-top:1px solid #ebefee}
+.color:after{content:'';display:block;height:26px;background:linear-gradient(90deg,#16303b,#248a7a,#9cd8b5,#ffe59b,#e89366,#953c57,#404381)}
+.sub{margin-top:18px;align-items:flex-start;display:grid;grid-template-columns:repeat(3,1fr);gap:22px;padding:20px}
+.sub b{color:#06574b}.sub p{font-size:14px;color:#465f5e;margin-top:4px}
+footer{margin-top:14px;font-size:13px;color:#526b68}
+@media(max-width:780px){.grid,.sub{grid-template-columns:1fr}.hint{display:block;margin:6px 0}.test{padding-left:62px}.test small{left:13px}}
+</style>
+</head>
+<body><main>
+<header><div class="brand"><span class="logo"></span>CampusDesk</div><span class="version">Windows 本地画质对照 · 0.4</span></header>
+<h1>看清小字，再看滚动。</h1>
+<p class="lead">在电脑浏览器中以 100% 缩放打开本页。用 iPad 连接桌面，对比宿主「均衡」和「原画」。比较期间保持同一网络、同一屏幕方向和缩放。</p>
+<input type="checkbox" id="move" aria-controls="motion" aria-label="滚动右侧文字"><label for="move"><span class="start">▶　开始滚动</span><span class="stop">Ⅱ　暂停滚动</span></label>
+<span class="hint">左边始终静止。暂停后等 3 秒，再看笔画和标点。</span>
+<div class="grid">
+<article><div class="head"><h2>静止文字</h2><small>细线间距 1 至 4 CSS 像素</small></div>
+<div class="paper">
+      <div class="test line0"><small>12 px</small><strong>精准辨认   程序、显示与数据。</strong><code>0O  1Il  8B  5S  .,:;</code></div>
+      <div class="test line1"><small>14 px</small><strong>图书馆的靠窗座位 · 第 03 排</strong><code>14:36:18   /   01.98</code></div>
+      <div class="test line2"><small>16 px</small><strong>控制画面   简繁對照   清晰锐利</strong><code>const dpi = 1.50;</code></div>
+      <div class="test line3"><small>18 px</small><strong>远处有山，近处有水。</strong><code>Aa Zz  Kk  {}[]  #+</code></div>
+      <div class="test line4"><small>20 px</small><strong>显示器与像素之间</strong><code>12,345.67%</code></div>
+</div>
+<div class="ruler"><span></span><span></span><span></span><span></span></div>
+</article>
+<article><div class="head"><h2>滚动文字</h2><small>与静止样本相同</small></div>
+<div class="paper" id="motion"><div class="strip">
+      <div class="test line0"><small>12 px</small><strong>精准辨认   程序、显示与数据。</strong><code>0O  1Il  8B  5S  .,:;</code></div>
+      <div class="test line1"><small>14 px</small><strong>图书馆的靠窗座位 · 第 03 排</strong><code>14:36:18   /   01.98</code></div>
+      <div class="test line2"><small>16 px</small><strong>控制画面   简繁對照   清晰锐利</strong><code>const dpi = 1.50;</code></div>
+      <div class="test line3"><small>18 px</small><strong>远处有山，近处有水。</strong><code>Aa Zz  Kk  {}[]  #+</code></div>
+      <div class="test line4"><small>20 px</small><strong>显示器与像素之间</strong><code>12,345.67%</code></div>
+<div aria-hidden="true">
+      <div class="test line0"><small>12 px</small><strong>精准辨认   程序、显示与数据。</strong><code>0O  1Il  8B  5S  .,:;</code></div>
+      <div class="test line1"><small>14 px</small><strong>图书馆的靠窗座位 · 第 03 排</strong><code>14:36:18   /   01.98</code></div>
+      <div class="test line2"><small>16 px</small><strong>控制画面   简繁對照   清晰锐利</strong><code>const dpi = 1.50;</code></div>
+      <div class="test line3"><small>18 px</small><strong>远处有山，近处有水。</strong><code>Aa Zz  Kk  {}[]  #+</code></div>
+      <div class="test line4"><small>20 px</small><strong>显示器与像素之间</strong><code>12,345.67%</code></div>
+</div></div></div><div class="color"></div>
+</article>
+</div>
+<div class="sub">
+<div><b>静止也发虚</b><p>对照 Windows 的「采集」「发送」与 iPad 的「连接信息」。屏幕是 2560×1600 时，原画档应优先保留这个尺寸。</p></div>
+<div><b>滚动时变糊</b><p>先试「原画」。网络吃紧时再对比「阅读」：分辨率上限不变，帧率上限改为 30。看视频优先用原画档。</p></div>
+<div><b>需要反馈</b><p>只需记录档位、接收分辨率、滚动时的 fps、Mbps、编解码和丢帧变化。不用发桌面截图、网址或配对码。</p></div>
+</div>
+<footer>此页本身不连接网络、不读取桌面或设备数据。样本字号是 CSS 像素，Windows 缩放与 iPad 适配都会影响最终显示。</footer>
+</main></body></html>

@@ -1,0 +1,257 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+
+	};
+	objectVersion = 56;
+	objects = {
+		CD0000000000000000000081 = {
+			isa = PBXFileReference;
+			lastKnownFileType = folder.assetcatalog;
+			path = Assets.xcassets;
+			sourceTree = "<group>";
+		};
+		CD0000000000000000000082 = {
+			isa = PBXBuildFile;
+			fileRef = CD0000000000000000000081;
+		};
+		CD0000000000000000000065 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = CampusDeskApp.swift;
+			sourceTree = "<group>";
+		};
+		CD00000000000000000000C9 = {
+			isa = PBXBuildFile;
+			fileRef = CD0000000000000000000065;
+		};
+		CD0000000000000000000066 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = Desktop.swift;
+			sourceTree = "<group>";
+		};
+		CD00000000000000000000CA = {
+			isa = PBXBuildFile;
+			fileRef = CD0000000000000000000066;
+		};
+		CD0000000000000000000067 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = InputView.swift;
+			sourceTree = "<group>";
+		};
+		CD00000000000000000000CB = {
+			isa = PBXBuildFile;
+			fileRef = CD0000000000000000000067;
+		};
+		CD0000000000000000000068 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = MediaSession.swift;
+			sourceTree = "<group>";
+		};
+		CD00000000000000000000CC = {
+			isa = PBXBuildFile;
+			fileRef = CD0000000000000000000068;
+		};
+		CD0000000000000000000069 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = Wire.swift;
+			sourceTree = "<group>";
+		};
+		CD00000000000000000000CD = {
+			isa = PBXBuildFile;
+			fileRef = CD0000000000000000000069;
+		};
+		CD0000000000000000000001 = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastSwiftUpdateCheck = 1600;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					CD0000000000000000000002 = {
+						CreatedOnToolsVersion = 16.0;
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = CD000000000000000000000A;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = "zh-Hans";
+			hasScannedForEncodings = 0;
+			knownRegions = ( "zh-Hans", en, Base, );
+			mainGroup = CD0000000000000000000003;
+			packageReferences = ( CD000000000000000000000D, );
+			productRefGroup = CD0000000000000000000004;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = ( CD0000000000000000000002, );
+		};
+		CD0000000000000000000002 = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = CD000000000000000000000B;
+			buildPhases = ( CD0000000000000000000007, CD0000000000000000000008, CD0000000000000000000009, );
+			buildRules = ();
+			dependencies = ();
+			name = CampusDesk;
+			packageProductDependencies = ( CD000000000000000000000E, );
+			productName = CampusDesk;
+			productReference = CD0000000000000000000006;
+			productType = "com.apple.product-type.application";
+		};
+		CD0000000000000000000003 = {
+			isa = PBXGroup;
+			children = ( CD0000000000000000000081, CD0000000000000000000005, CD0000000000000000000010, CD0000000000000000000004, );
+			sourceTree = "<group>";
+		};
+		CD0000000000000000000004 = {
+			isa = PBXGroup;
+			name = Products;
+			children = ( CD0000000000000000000006, );
+			sourceTree = "<group>";
+		};
+		CD0000000000000000000005 = {
+			isa = PBXGroup;
+			path = Sources;
+			children = ( CD0000000000000000000065, CD0000000000000000000066, CD0000000000000000000067, CD0000000000000000000068, CD0000000000000000000069, );
+			sourceTree = "<group>";
+		};
+		CD0000000000000000000006 = {
+			isa = PBXFileReference;
+			explicitFileType = wrapper.application;
+			includeInIndex = 0;
+			path = CampusDesk.app;
+			sourceTree = BUILT_PRODUCTS_DIR;
+		};
+		CD0000000000000000000007 = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = ( CD00000000000000000000C9, CD00000000000000000000CA, CD00000000000000000000CB, CD00000000000000000000CC, CD00000000000000000000CD, );
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		CD0000000000000000000008 = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = ( CD000000000000000000000F, );
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		CD0000000000000000000009 = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = ( CD0000000000000000000082, );
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		CD000000000000000000000A = {
+			isa = XCConfigurationList;
+			buildConfigurations = ( CD0000000000000000000014, CD0000000000000000000015, );
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		CD000000000000000000000B = {
+			isa = XCConfigurationList;
+			buildConfigurations = ( CD0000000000000000000016, CD0000000000000000000017, );
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		CD000000000000000000000D = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/stasel/WebRTC.git";
+			requirement = {
+				kind = exactVersion;
+				version = 159.0.0;
+			};
+		};
+		CD000000000000000000000E = {
+			isa = XCSwiftPackageProductDependency;
+			package = CD000000000000000000000D;
+			productName = WebRTC;
+		};
+		CD000000000000000000000F = {
+			isa = PBXBuildFile;
+			productRef = CD000000000000000000000E;
+		};
+		CD0000000000000000000010 = {
+			isa = PBXFileReference;
+			lastKnownFileType = text.plist.xml;
+			path = Info.plist;
+			sourceTree = "<group>";
+		};
+		CD0000000000000000000014 = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_TESTABILITY = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+			};
+			name = Debug;
+		};
+		CD0000000000000000000016 = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 2;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = ( "$(inherited)", "@executable_path/Frameworks", );
+				MARKETING_VERSION = 0.2.0;
+				PRODUCT_BUNDLE_IDENTIFIER = org.example.campusdesk.ipad;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 2;
+			};
+			name = Debug;
+		};
+		CD0000000000000000000015 = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_TESTABILITY = NO;
+				GCC_OPTIMIZATION_LEVEL = s;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				ONLY_ACTIVE_ARCH = NO;
+				SDKROOT = iphoneos;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited)";
+			};
+			name = Release;
+		};
+		CD0000000000000000000017 = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 2;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = ( "$(inherited)", "@executable_path/Frameworks", );
+				MARKETING_VERSION = 0.2.0;
+				PRODUCT_BUNDLE_IDENTIFIER = org.example.campusdesk.ipad;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 2;
+			};
+			name = Release;
+		};
+	};
+	rootObject = CD0000000000000000000001;
+}
