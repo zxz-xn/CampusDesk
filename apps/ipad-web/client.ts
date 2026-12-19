@@ -1,6 +1,6 @@
 import {decodeInvite, hostId, identity, importPub, localSDP, pairing, preferH264, random, sign, transcript, verify, wsUrl,
   type Identity, type Invite} from '../../packages/protocol'
-import {viewStatus,type ViewStatus} from '../../packages/protocol/session'
+import {decodeStatus,viewStatus,type ViewStatus} from '../../packages/protocol/session'
 import {stats} from '../../packages/protocol/metrics'
 import {getIceServers} from '../../packages/protocol/ice'
 import {ControlLease, LIVE_PROTOCOL, PULSE_MS} from '../../packages/protocol/control'
@@ -204,7 +204,7 @@ export function createClient(video:HTMLVideoElement,render:(state:State)=>void,s
         const message=JSON.parse(e.data)
         if(lease?.consume(message))return
         if(viewStatus(message)){
-          displayState=message
+          displayState=decodeStatus(message)
           if(phase==='streaming')show('streaming')
         }
       }catch{}

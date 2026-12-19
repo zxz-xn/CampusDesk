@@ -18,6 +18,13 @@ async function armed(){
   assert.equal(String(message),'ON\n')
   return {proc,quit}
 }
+test('every monitor accepts a hidden opaque curtain with capture exclusion',()=>{
+  // Same drawing, DPI, bounds and exclusion checks as a live session;
+  // never register a hotkey, show a window or read any desktop pixels.
+  const r=spawnSync(helper,['--check-window'],{windowsHide:true,timeout:4000})
+  assert.equal(r.status,0,'blackout preflight failed, native status: '+r.status)
+  assert.equal(r.stdout.length,0)
+})
 test('curtain refuses absent permission and malformed heartbeat',()=>{
   for(const args of [[],['--unknown'],['--test-pipe']]){
     const r=spawnSync(helper,args,{input:'X',windowsHide:true,timeout:2500})

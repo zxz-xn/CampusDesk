@@ -15,6 +15,7 @@ constexpr int emergency=0x3210;
 constexpr DWORD excluded=0x11; // WDA_EXCLUDEFROMCAPTURE, Windows 10 2004+
 constexpr ULONGLONG leaseMs=6500;
 constexpr int userExit=20, unsafe=21, hotkeyBusy=22, changed=23, expired=24;
+constexpr int paintFailed=25, excludeFailed=26, coverFailed=27;
 struct Displays {
     std::array<RECT,16> rects{};
     int count=0;
@@ -31,30 +32,63 @@ LRESULT CALLBACK proc(HWND win,UINT msg,WPARAM w,LPARAM l){
     case WM_MOUSEACTIVATE:return MA_NOACTIVATE;
     case WM_NCHITTEST:return HTTRANSPARENT;
     case WM_CLOSE:PostQuitMessage(userExit);return 0;
-    case WM_DISPLAYCHANGE:case WM_DWMCOMPOSITIONCHANGED:case WM_DPICHANGED:
+    case WM_DPICHANGED:
+        // PMv2 can send an initial notification for a secondary monitor
+        // while the HWND is still hidden. Bounds are checked before show.
+        if(IsWindowVisible(win))PostQuitMessage(changed);
+        return 0;
+    case WM_DISPLAYCHANGE:case WM_DWMCOMPOSITIONCHANGED:
         PostQuitMessage(changed);return 0;
     case WM_ENDSESSION:case WM_QUERYENDSESSION:
         PostQuitMessage(changed);return TRUE;
     case WM_POWERBROADCAST:
         if(w==PBT_APMSUSPEND)PostQuitMessage(changed);
         return TRUE;
-    case WM_PAINT: {
-        PAINTSTRUCT ps{};
-        HDC dc=BeginPaint(win,&ps);
-        RECT r{};GetClientRect(win,&r);
-        FillRect(dc,&r,static_cast<HBRUSH>(GetStockObject(BLACK_BRUSH)));
-        const int dpi=static_cast<int>(GetDpiForWindow(win));
-        auto font=CreateFontW(-MulDiv(14,dpi,96),0,0,0,FW_NORMAL,FALSE,FALSE,FALSE,DEFAULT_CHARSET,
-            OUT_DEFAULT_PRECIS,CLIP_DEFAULT_PRECIS,ANTIALIASED_QUALITY,DEFAULT_PITCH,L"Microsoft YaHei UI");
-        auto old=SelectObject(dc,font);
-        SetBkMode(dc,TRANSPARENT);SetTextColor(dc,RGB(132,149,147));
-        r.top=r.bottom-MulDiv(94,dpi,96);r.bottom-=MulDiv(24,dpi,96);
-        DrawTextW(dc,L"CampusDesk  ·  iPad 正在远程使用\n按 Ctrl + Alt + Shift + B 恢复屏幕并断开",-1,
-            &r,DT_CENTER|DT_NOPREFIX|DT_WORDBREAK);
-        SelectObject(dc,old);DeleteObject(font);
-        EndPaint(win,&ps);return 0;
-    }}
+    case WM_PAINT:ValidateRect(win,nullptr);return 0;
+    }
     return DefWindowProcW(win,msg,w,l);
+}
+// Supply a complete, opaque backing store before showing the window. A
+// topmost HWND + capture exclusion by itself does not prove WM_PAINT ran.
+// This is a private bitmap, never a readback of the user's screen.
+bool uploadBlackout(HWND win,const RECT& bounds){
+    POINT dst{bounds.left,bounds.top},src{};
+    SIZE size{bounds.right-bounds.left,bounds.bottom-bounds.top};
+    const auto dpi=static_cast<int>(GetDpiForWindow(win));
+    if(!dpi||size.cx<MulDiv(300,dpi,96)||size.cy<MulDiv(100,dpi,96))return false;
+    BITMAPINFO info{};
+    auto& h=info.bmiHeader;
+    h.biSize=sizeof(h);h.biWidth=size.cx;h.biHeight=-size.cy;
+    h.biPlanes=1;h.biBitCount=32;h.biCompression=BI_RGB;
+    const auto dc=CreateCompatibleDC(nullptr);
+    if(!dc)return false;
+    void* bits=nullptr;
+    const auto bitmap=CreateDIBSection(dc,&info,DIB_RGB_COLORS,&bits,nullptr,0);
+    const auto previous=bitmap?SelectObject(dc,bitmap):nullptr;
+    bool ok=false;
+    if(previous&&bits){
+        RECT canvas{0,0,size.cx,size.cy};
+        const bool black=FillRect(dc,&canvas,static_cast<HBRUSH>(GetStockObject(BLACK_BRUSH)))!=0;
+        const auto font=CreateFontW(-MulDiv(16,dpi,96),0,0,0,FW_NORMAL,FALSE,FALSE,FALSE,DEFAULT_CHARSET,
+            OUT_DEFAULT_PRECIS,CLIP_DEFAULT_PRECIS,ANTIALIASED_QUALITY,DEFAULT_PITCH,L"Microsoft YaHei UI");
+        const auto old=font?SelectObject(dc,font):nullptr;
+        SetBkMode(dc,TRANSPARENT);SetTextColor(dc,RGB(164,177,177));
+        canvas.top=canvas.bottom-MulDiv(100,dpi,96);canvas.bottom-=MulDiv(20,dpi,96);
+        const bool label=old&&DrawTextW(dc,L"CampusDesk  ·  iPad 正在远程使用\n按 Ctrl + Alt + Shift + B 恢复屏幕并断开",
+            -1,&canvas,DT_CENTER|DT_NOPREFIX|DT_WORDBREAK)>0;
+        if(old)SelectObject(dc,old);
+        if(font)DeleteObject(font);
+        if(black&&label&&GdiFlush()&&GetPixel(dc,0,0)==RGB(0,0,0)&&
+            GetPixel(dc,size.cx-1,size.cy-1)==RGB(0,0,0)){
+            // ULW_OPAQUE ignores the DIB alpha bytes (GDI clears them).
+            // WS_EX_TRANSPARENT is for input hit-testing, not the bitmap.
+            ok=UpdateLayeredWindow(win,nullptr,&dst,&size,dc,&src,0,nullptr,ULW_OPAQUE)!=FALSE;
+        }
+        SelectObject(dc,previous);
+    }
+    DeleteDC(dc);
+    if(bitmap)DeleteObject(bitmap);
+    return ok;
 }
 bool protectedWindow(HWND win){
     DWORD value=0;
@@ -72,12 +106,11 @@ struct Curtain {
         BOOL composed=FALSE;
         if(FAILED(DwmIsCompositionEnabled(&composed))||!composed)return unsafe;
         WNDCLASSW wc{};wc.hInstance=instance;wc.lpfnWndProc=proc;
-        wc.hbrBackground=static_cast<HBRUSH>(GetStockObject(BLACK_BRUSH));wc.lpszClassName=klass;
+        wc.lpszClassName=klass;
         if(!RegisterClassW(&wc))return unsafe;
         Displays displays{};
-        if(checkOnly)displays.rects[displays.count++]=RECT{0,0,320,160};
-        else {
-            if(!EnumDisplayMonitors(nullptr,nullptr,addScreen,reinterpret_cast<LPARAM>(&displays))||displays.count<1)return unsafe;
+        if(!EnumDisplayMonitors(nullptr,nullptr,addScreen,reinterpret_cast<LPARAM>(&displays))||displays.count<1)return unsafe;
+        if(!checkOnly){
             if(!RegisterHotKey(nullptr,emergency,MOD_ALT|MOD_CONTROL|MOD_SHIFT|MOD_NOREPEAT,'B'))return hotkeyBusy;
             registered=true;
         }
@@ -88,19 +121,21 @@ struct Curtain {
                 klass,L"CampusDesk · 隐私屏",WS_POPUP,r.left,r.top,r.right-r.left,r.bottom-r.top,
                 nullptr,nullptr,instance,nullptr);
             RECT actual{};
-            if(!win||!SetLayeredWindowAttributes(win,0,255,LWA_ALPHA)||
-                !SetWindowDisplayAffinity(win,excluded)||!protectedWindow(win)||
-                !GetWindowRect(win,&actual)||!EqualRect(&r,&actual))return unsafe;
+            if(!win||!uploadBlackout(win,r))return paintFailed;
+            if(IsWindowVisible(win)||!GetWindowRect(win,&actual)||!EqualRect(&r,&actual))return coverFailed;
+            if(!SetWindowDisplayAffinity(win,excluded)||!protectedWindow(win))return excludeFailed;
         }
         return 0;
     }
     bool show(){
         for(auto win:windows)if(win){
-            if(!SetWindowPos(win,HWND_TOPMOST,0,0,0,0,SWP_NOMOVE|SWP_NOSIZE|SWP_NOACTIVATE|SWP_SHOWWINDOW) ||
-                !IsWindowVisible(win) || !protectedWindow(win))return false;
-            UpdateWindow(win);
+            // First show is explicit and non-activating. SetWindowPos then
+            // enforces visibility even if STARTUPINFO requested SW_HIDE.
+            ShowWindow(win,SW_SHOWNOACTIVATE);
+            if(!SetWindowPos(win,HWND_TOPMOST,0,0,0,0,SWP_NOMOVE|SWP_NOSIZE|SWP_NOACTIVATE|SWP_SHOWWINDOW))return false;
         }
-        return true;
+        // Wait for DWM to process every monitor before acknowledging ON.
+        return SUCCEEDED(DwmFlush());
     }
     bool healthy(){
         for(size_t i=0;i<windows.size()&&windows[i];i++){
@@ -140,8 +175,11 @@ int serve(HINSTANCE instance,bool simulate){
                 if(!simulate){
                     const int err=curtain.prepare(instance,false);
                     if(err)return err;
+                    // The host holds further renewals until ON. A pending
+                    // command during setup is a cancellation, never an arm.
                     if(!PeekNamedPipe(in,nullptr,0,nullptr,&available,nullptr)||available||GetTickCount64()-last>=2000)return expired;
-                    if(!curtain.show()||!curtain.healthy())return unsafe;
+                    if(!curtain.show()||!curtain.healthy())return coverFailed;
+                    if(!PeekNamedPipe(in,nullptr,0,nullptr,&available,nullptr)||available||GetTickCount64()-last>=2400)return expired;
                 }
                 DWORD sent=0;
                 if(!WriteFile(out,"ON\n",3,&sent,nullptr)||sent!=3)return unsafe;

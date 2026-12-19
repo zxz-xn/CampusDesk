@@ -2,8 +2,11 @@ import {spawn,type ChildProcessWithoutNullStreams} from 'node:child_process'
 import {join} from 'node:path'
 import type {Shade,ShadeIssue,ShadePolicy} from '../../packages/protocol/session'
 
+// The production executable is a GUI-subsystem application. Its windows
+// are hidden until a locally permitted session finishes the native preflight;
+// do not override its first display with libuv's STARTF_USESHOWWINDOW/SW_HIDE.
 const launchHelper=(dry:boolean)=>spawn(join(__dirname,'privacy-screen.exe'),
-  [dry?'--test-pipe':'--cover'],{windowsHide:true,stdio:'pipe'})
+  [dry?'--test-pipe':'--cover'],{windowsHide:dry,stdio:'pipe'})
 const FRESH_MS=4000, MIN_SPAWN_MS=800
 
 // Only a verified, current viewer's heartbeats can renew this lease. No
@@ -45,7 +48,10 @@ export class PrivacyScreen {
     if(!this.armed||!this.wanted)return
     const child=this.child
     if(!child){this.start();return}
-    if((this.status==='on'||this.status==='starting')&&child.stdin.writable){
+    // The first P starts the helper. During drawing, queued bytes must be
+    // reserved for cancellation. Record fresh pulses but do not send more
+    // P bytes until the helper confirms every display has been covered.
+    if(this.status==='on'&&child.stdin.writable){
       if(child.stdin.writableLength>4){this.restore('timeout');return}
       child.stdin.write('P')
     }
@@ -85,7 +91,8 @@ export class PrivacyScreen {
       if(this.stopped)return
       if(code===20){this.wanted=false;this.localBreak();return}
       const closing=this.status==='stopping'
-      const why=code===22?'hotkey':code===23?'display':code===24?'timeout':'unavailable'
+      const why=code===22?'hotkey':code===23?'display':code===24?'timeout':
+        code===25?'paint':code===26?'exclude':code===27?'cover':'unavailable'
       // A heartbeat can arrive between Q and exit. Preserve re-arm intent,
       // but never retry a failed helper or a locally cancelled session.
       if(!closing){

@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#f4f7f6">
   <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="CampusDesk">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="apple-touch-icon" sizes="180x180" href="./icon.png">
@@ -22,7 +23,7 @@
           <rect x="20" y="17" width="12" height="14" rx="2.5" stroke="#87e4b8" stroke-width="2.5"/>
           <circle cx="26" cy="27.5" r="1.2" fill="#87e4b8"/>
         </svg>
-        CampusDesk <span class="edition">随连版 1.0</span>
+        CampusDesk <span class="edition">随连版 1.1</span>
       </div>
       <button id="help" class="quiet" type="button">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.4 9a2.7 2.7 0 1 1 4.4 2.2Q12 12.3 12 13.5M12 16.5v.2"/></svg>
@@ -84,11 +85,12 @@
   <section id="viewer" aria-label="远程桌面" hidden>
     <video id="screen" aria-label="远程画面" playsinline muted autoplay tabindex="0" disablepictureinpicture></video>
     <div id="panelBack" hidden></div>
-    <nav id="toolbar" aria-label="串流工具栏">
-      <button id="toggleBar" type="button" aria-controls="tools" aria-label="收起工具栏" aria-expanded="true">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg>
+    <nav id="toolbar" data-folded="true" aria-label="远程侧栏">
+      <button id="toggleBar" type="button" aria-controls="tools" aria-label="展开侧栏" aria-expanded="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>
       </button>
-      <div id="tools">
+      <span id="exposure">屏幕可见</span>
+      <div id="tools" hidden>
         <button id="shadeButton" type="button" aria-pressed="false">
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="14" rx="3"/><path d="M8 21h8M12 18v3M6 14 18 8"/></svg>
           <span id="shadeCaption">隐私屏</span>
@@ -119,6 +121,14 @@
           <span id="panelMessage" role="status"></span>
         </div>
         <div class="panelRow">
+          <label for="displayFit">画面显示<small id="fitNote">自动适配屏幕</small></label>
+          <select id="displayFit">
+            <option value="auto">智能适配</option>
+            <option value="contain">等比显示</option>
+            <option value="fill">拉伸铺满</option>
+          </select>
+        </div>
+        <div class="panelRow">
           <label for="remoteQuality">会话画质<small id="qualityLabel">仅本次连接生效</small></label>
           <select id="remoteQuality" disabled>
             <option value="native">原画 · 60 帧</option>
@@ -129,8 +139,12 @@
           </select>
         </div>
         <div class="panelRow">
-          <label for="remotePointer">单光标<small id="pointerNote">只保留 iPad 指针</small></label>
-          <button id="remotePointer" role="switch" type="button" aria-checked="false" disabled aria-label="只保留 iPad 光标"></button>
+          <label for="remotePointer">光标显示<small id="pointerNote">等待电脑确认</small></label>
+          <select id="remotePointer" disabled>
+            <option value="computer">仅电脑光标</option>
+            <option value="ipad">仅 iPad 光标</option>
+            <option value="both">双光标</option>
+          </select>
         </div>
         <div class="panelRow">
           <label for="watchOnly">只看模式<small>暂停发送触控、键盘和鼠标</small></label>
@@ -150,7 +164,7 @@
           <button type="button" data-chord="paste">粘贴</button>
         </div>
         <div class="panelFooter">
-          <button id="dock" type="button">工具栏移到底部</button>
+          <button id="dock" type="button">侧栏移到左侧</button>
           <button id="fullscreen" type="button" hidden>全屏显示</button>
         </div>
       </section>
@@ -187,9 +201,9 @@
       <li>首次使用主屏幕：在 Safari 首页点「分享」→「添加到主屏幕」，如有「作为网页 App 打开」请打开。再从新图标进入。</li>
       <li>在电脑点「允许远程」并生成配对码。已绑定 Safari 想换到主屏幕？在电脑点「更换入口」，确认前旧绑定仍有效。用 iPad 复制二维码里的链接，在要长期使用的窗口点「粘贴配对链接」，也可以直接在该窗口点「扫码绑定」。核对数字后只在电脑确认一次。</li>
       <li>以后点电脑上的「登录 Windows 后自动就绪」，平时最小化到托盘。Windows 需已登录、未锁屏，电脑不能睡眠。不要关闭安全锁屏。</li>
-      <li>iPad 点「连接桌面」，用完点顶部「断开连接」。切回前台会尝试恢复被打断的会话；若已经退出，请再点连接。</li>
-      <li>新功能：未连接时在 Windows 选择「隐私与光标 → 连接时自动黑屏」。连接后，顶部「隐私屏」可随时切换，断开时恢复。本机按 Ctrl + Alt + Shift + B 可恢复并断开。</li>
-      <li>打开「控制台」可调整本次画质、切换单光标、暂停操作或使用 Windows 快捷键。复制和粘贴仅使用电脑剪贴板。</li>
+      <li>iPad 点「连接桌面」，用完点侧边电源图标「断开连接」。切回前台会尝试恢复被打断的会话；若已经退出，请再点连接。</li>
+      <li>新功能：未连接时在 Windows 选择「隐私与光标 → 连接时自动黑屏」。连接后点侧边箭头展开，点「隐私屏」切换，断开时恢复。显示「屏幕可见」时遮挡未生效。本机按 Ctrl + Alt + Shift + B 可恢复并断开。</li>
+      <li>在侧栏打开「控制台」可调整画质和画面比例、切换光标、暂停操作或使用 Windows 快捷键。复制和粘贴仅使用电脑剪贴板。</li>
     </ol>
     <p>外接键鼠可直接操作，触摸可点击和拖动。系统保留的快捷键可能由 iPad 处理。</p>
     <form method="dialog" class="guideActions">

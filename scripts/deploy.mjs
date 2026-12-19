@@ -124,9 +124,9 @@ async function main() {
       console.log('同一入口已发布，正在比对公开文件。登录会话与日常远程无关。');
       console.log(resultText(await verifyPublic(root,route).catch(()=>'unconfirmed')));
       console.log('iPad 首页：'+candidate+'，已有绑定请直接使用原入口。');
-      console.log('更新已有设备时请忽略临时预览网址。在原入口主页联网等待，彻底关闭再打开；显示「随连版 1.0」后连接桌面。');
+      console.log('更新已有设备时请忽略临时预览网址。在原入口主页联网等待，彻底关闭再打开；显示「随连版 1.1」后连接桌面。');
       console.log('改用主屏幕时，先从新图标打开。若未显示电脑，在 Windows 点「更换入口」，用新窗口的「扫码绑定」核对一次。');
-      console.log('平时点 iPad 顶部「断开连接」，不要点 Windows 的「解除绑定」。');
+      console.log('平时点 iPad 侧栏「断开连接」，不要点 Windows 的「解除绑定」。');
     }
     else await alt.offerPages(root,candidate,confirm);
   }

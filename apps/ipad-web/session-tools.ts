@@ -41,27 +41,40 @@ export class WakeKeeper {
   }
 }
 
+type PointerMode='computer'|'ipad'|'both'
+export function pointerMode(s:unknown):PointerMode{
+  return s==='ipad'||s==='both'?s:'computer'
+}
+// Never make an unconfirmed request the reason to hide the only pointer.
+// An old host without status keeps the local pointer visible.
+export function pointerState(mode:PointerMode,s?:ViewStatus){
+  return {hideLocal:mode==='computer'&&!!s?.cursor,includeCursor:mode!=='ipad',
+    pending:!!s?.native&&s.cursor!==(mode!=='ipad')}
+}
 type Hooks={
   video:HTMLVideoElement;clearInput:()=>void;focus:()=>void;hideStats:()=>void;send:(m:unknown)=>void
 }
 export function sessionTools({video,clearInput,focus,hideStats,send}:Hooks){
   const el=<T extends HTMLElement=HTMLButtonElement>(id:string)=>document.getElementById(id) as T
   const panel=el('sessionPanel'),privacy=el('shadeButton'),settings=el('settingsButton')
-  const pointer=el('remotePointer'),quality=el<HTMLSelectElement>('remoteQuality')
+  const pointer=el<HTMLSelectElement>('remotePointer'),quality=el<HTMLSelectElement>('remoteQuality')
   const readonly=el('watchOnly'),wake=el('wake'),full=el('fullscreen')
   const bar=el('toolbar'),unlock=el('unlockInput')
   let status:ViewStatus|undefined,active=false,locked=false,flashTimer=0
   let wasPending=false
   const set=(btn:HTMLElement,value:boolean)=>btn.setAttribute('aria-checked',String(value))
   const check=(btn:HTMLElement)=>btn.getAttribute('aria-checked')==='true'
-  function dock(bottom:boolean){
-    bar.dataset.dock=bottom?'bottom':'top'
-    el('dock').textContent=bottom?'工具栏移到顶部':'工具栏移到底部'
+  let preferred=pointerMode(null)
+  function dock(left:boolean){
+    bar.dataset.dock=left?'left':'right'
+    el('dock').textContent=left?'移至右侧':'移至左侧'
   }
-  try{dock(localStorage.getItem('campusdesk.dock')==='bottom')}catch{dock(false)}
+  try{
+    dock(localStorage.getItem('campusdesk.dock')==='left')
+    preferred=pointerMode(localStorage.getItem('campusdesk.pointer'))
+  }catch{dock(false)}
   el('dock').onclick=()=>{
-    const bottom=bar.dataset.dock!=='bottom'
-    dock(bottom)
+    dock(bar.dataset.dock!=='left')
     try{localStorage.setItem('campusdesk.dock',bar.dataset.dock!)}catch{}
   }
   function showPanel(open:boolean){
@@ -109,23 +122,37 @@ export function sessionTools({video,clearInput,focus,hideStats,send}:Hooks){
   wake.disabled=!navigator.wakeLock?.request
   if(wake.disabled)el('wakeNote').textContent='当前浏览器不支持'
   wake.onclick=()=>{if(active){if(check(wake))keeper.stop();else void keeper.start()}}
-  function fullLabel(){
-    full.hidden=!document.fullscreenEnabled||!document.documentElement.requestFullscreen
-    full.textContent=document.fullscreenElement?'退出全屏':'全屏显示'
+  // Only fullscreen the document. Native video fullscreen would swallow
+  // input and the emergency disconnect control on the iPad.
+  const doc=document as Document & {webkitFullscreenElement?:Element;webkitFullscreenEnabled?:boolean;webkitExitFullscreen?:()=>void}
+  const root=document.documentElement as HTMLElement & {webkitRequestFullscreen?:()=>void}
+  const fullscreen=()=>!!(document.fullscreenElement||doc.webkitFullscreenElement)
+  const exitFull=async()=>{
+    if(document.fullscreenElement)await document.exitFullscreen()
+    else if(doc.webkitFullscreenElement)doc.webkitExitFullscreen?.()
   }
-  fullLabel();document.addEventListener('fullscreenchange',fullLabel)
+  function fullLabel(){
+    full.hidden=!(document.fullscreenEnabled&&root.requestFullscreen)&&
+      !(doc.webkitFullscreenEnabled&&root.webkitRequestFullscreen&&doc.webkitExitFullscreen)
+    full.textContent=fullscreen()?'退出全屏':'全屏显示'
+  }
+  fullLabel()
+  for(const name of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(name,fullLabel)
   full.onclick=async()=>{
     if(!active)return
     try{
-      if(document.fullscreenElement)await document.exitFullscreen()
-      else await document.documentElement.requestFullscreen()
+      if(fullscreen())await exitFull()
+      else if(document.fullscreenEnabled&&root.requestFullscreen)await root.requestFullscreen()
+      else root.webkitRequestFullscreen?.()
+      if(!active)await exitFull()
       close()
     }catch{close();flash('此窗口无法全屏，可从主屏幕打开网页版')}
   }
   function issue(m:ViewRequest){if(active&&status)send(m)}
   function hint(s?:ViewStatus){
     return !s?'等待 1.0 宿主端，旧版仍可观看与操作':
-      s.policy==='off'?'断开后在电脑「隐私与光标」里开启隐私屏':shadeHint(s)
+      !s.native?'兼容采集不支持隐私屏。断开后在电脑选择原生采集。':
+      s.policy==='off'?'电脑屏幕可见。断开后在电脑「本机隐私屏」选「连接时自动黑屏」。':shadeHint(s)
   }
   privacy.onclick=()=>{
     if(!active)return
@@ -135,8 +162,34 @@ export function sessionTools({video,clearInput,focus,hideStats,send}:Hooks){
     issue({t:'view',op:'privacy',value:status.shade==='off'})
     focus()
   }
-  pointer.onclick=()=>{
-    if(status?.native)issue({t:'view',op:'cursor',value:!status.cursor})
+  let waitPointer=0
+  function syncPointer(s?:ViewStatus){
+    const {hideLocal,pending}=pointerState(preferred,s)
+    video.dataset.computerCursor=String(!!s?.cursor)
+    video.dataset.hideLocal=String(hideLocal)
+    pointer.disabled=!s?.native
+    pointer.value=preferred
+    if(!pending)clearTimeout(waitPointer)
+    el('pointerNote').textContent=pointer.disabled?'切换需要 Windows 原生采集':
+      pending?'正在等待电脑确认…':preferred==='ipad'?'仅使用 iPad 指针':
+      preferred==='both'?'同时显示两个指针':'画面内隐藏本地指针，系统界面除外'
+  }
+  function requestPointer(){
+    if(!status?.native)return
+    clearTimeout(waitPointer)
+    waitPointer=window.setTimeout(()=>{
+      if(active&&pointerState(preferred,status).pending)
+        el('pointerNote').textContent='电脑未确认，保留当前指针。请切换后重试。'
+    },2200)
+    issue({t:'view',op:'cursor',value:preferred!=='ipad'})
+  }
+  pointer.onchange=()=>{
+    if(!active||!status?.native)return
+    preferred=pointerMode(pointer.value)
+    try{localStorage.setItem('campusdesk.pointer',preferred)}catch{}
+    syncPointer(status)
+    // Also send when the previous request is still in flight.
+    requestPointer()
   }
   quality.onchange=()=>{
     if(status&&isProfile(quality.value))issue({t:'view',op:'quality',value:quality.value})
@@ -150,29 +203,24 @@ export function sessionTools({video,clearInput,focus,hideStats,send}:Hooks){
     privacy.disabled=next?.shade==='stopping'
     // Keep an unsuccessful curtain visible after the toast expires and
     // even if the dock is folded. Only a confirmed helper ACK means "on".
-    const failed=next?.shade==='off'&&next.issue!=='none'&&next.policy!=='off'
+    const failed=next?.shade==='off'&&next.issue!=='none'
+    const denied=next?.policy==='off'
     bar.dataset.privacy=on?'on':failed?'warn':'off'
-    const label=on?'恢复屏幕':pending?'取消黑屏':privacy.disabled?'恢复中':failed?'屏幕可见':'隐私屏'
+    const label=on?'恢复屏幕':pending?'取消黑屏':privacy.disabled?'恢复中':failed?'屏幕可见':denied?'未授权黑屏':'隐私屏'
     el('shadeCaption').textContent=label
-    privacy.setAttribute('aria-label',failed?label+'，'+hint(next):label)
+    privacy.setAttribute('aria-label',failed||denied?label+'，'+hint(next):label)
     el('panelMessage').textContent=hint(next)
     el('panelState').dataset.shade=next?.shade||'off'
     el('panelState').dataset.warn=String(!!next&&next.issue!=='none')
-    if(changed&&next&&panel.hidden&&(on||next.issue!=='none'||prev?.shade==='on'||wasPending)&&!privacy.disabled&&!pending){
+    if(changed&&next&&panel.hidden&&(on||denied||next.issue!=='none'||prev?.shade==='on'||wasPending)&&!privacy.disabled&&!pending){
       flash(hint(next))
     }
     wasPending=pending||privacy.disabled
-    // On iPadOS the system pointer may ignore cursor:none. The preferred
-    // mode excludes the Windows arrow at the capture source instead.
-    video.dataset.computerCursor=String(next?.cursor??true)
-    pointer.disabled=!next?.native
-    const single=!!next?.native&&!next.cursor
-    set(pointer,single)
-    el('pointerNote').textContent=pointer.disabled?'需 Windows 原生采集':
-      single?'只保留 iPad 指针':'显示电脑指针，适合触控操作'
+    syncPointer(next)
     quality.disabled=!next||next.switching
     if(next&&!next.switching&&quality.value!==next.quality)quality.value=next.quality
     el('qualityLabel').textContent=next?.switching?'切换中…':next?'仅本次连接生效':'需 1.0 宿主端'
+    if(!prev?.native&&pointerState(preferred,next).pending)requestPointer()
   }
   return {
     close,
@@ -182,7 +230,8 @@ export function sessionTools({video,clearInput,focus,hideStats,send}:Hooks){
         if(active){
           close();clearTimeout(flashTimer);el('flash').hidden=true
           if(!wake.disabled)keeper.stop()
-          if(document.fullscreenElement)void document.exitFullscreen().catch(()=>{})
+          if(fullscreen())void exitFull().catch(()=>{})
+          clearTimeout(waitPointer);video.dataset.hideLocal='false'
           status=undefined;wasPending=false
         }
         active=false;return

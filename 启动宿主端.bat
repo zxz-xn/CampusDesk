@@ -3,7 +3,7 @@ chcp 65001 >nul
 setlocal EnableExtensions DisableDelayedExpansion
 call "%~dp0scripts\env.cmd"
 if errorlevel 1 goto :failed
-title CampusDesk 1.0
+title CampusDesk 1.1
 if not exist "dist\CampusDesk\CampusDesk.exe" (
   echo 未找到便携程序。请从项目根目录先执行完整构建 npm run build。
   goto :failed
@@ -26,7 +26,7 @@ echo 磁盘上的 CampusDesk 已更新，但托盘里运行的仍是旧版。
 echo 仅断开 iPad 或重复启动，不能让新版生效。
 echo.
 echo 请在电脑旁操作：右键任务栏托盘的 CampusDesk，选择“退出”。
-echo 再双击本文件，确认左上角显示“Windows 宿主端 · 1.0”，画质选择“原画”。
+echo 再双击本文件，确认左上角显示“Windows 宿主端 · 1.1”，画质选择“原画”。
 echo 不需要重新扫码。若正在异地远程使用，请暂时不要退出。
 echo.
 if /i not "%~1"=="--check-only" if /i not "%~1"=="--no-pause" pause

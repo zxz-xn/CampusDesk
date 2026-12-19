@@ -30,9 +30,9 @@ export async function checkPortable(location=root){
   return {version,missing}
 }
 export function webMessage(status){
-  if(status==='current')return '原站已更新。iPad 沿用原图标或 Safari，确认首页显示「随连版 1.0」。'
+  if(status==='current')return '原站已更新。iPad 沿用原图标或 Safari，确认首页显示「随连版 1.1」。'
   if(status==='different')return '原站与本机不同。请运行「更新iPad网页版.bat」。若刚发布，请稍后再查，无需反复登录。'
-  return '暂时无法核实。请用 iPad 打开原入口核对「随连版 1.0」，不要删除网站数据。'
+  return '暂时无法核实。请用 iPad 打开原入口核对「随连版 1.1」，不要删除网站数据。'
 }
 async function main(){
   if(!/^[DE]:\\/i.test(root)||process.platform!=='win32')throw Error('Data drive only')
@@ -46,8 +46,9 @@ async function main(){
     const probe=spawnSync(join(app,'privacy-screen.exe'),['--check-window'],{
       windowsHide:true,timeout:4000,stdio:'ignore'
     })
-    console.log(probe.status===0?'  隐形测试窗口通过系统排除采集检查。仍需在电脑旁实测隐私屏。':
-      '  系统遮挡能力未确认，请先保持隐私屏关闭。')
+    const reason={21:'系统合成或 DPI 初始化失败',25:'不透明黑底绘制失败',26:'无法从采集中排除遮罩',27:'显示器范围校验失败'}
+    console.log(probe.status===0?'  全部显示器的隐藏窗口黑底绘制及排除采集检查通过。仍需在电脑旁实测遮挡和恢复。':
+      '  隐私屏检查未通过：'+(reason[probe.status]||'系统未确认')+'。请保持关闭。')
     if(probe.status!==0)process.exitCode=4
   }
   if(process.argv.includes('--local'))return

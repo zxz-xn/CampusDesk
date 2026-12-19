@@ -80,7 +80,8 @@ test('manual or locally restored screens stay visible after stale or new heartbe
   }
 })
 test('timeout may re-arm only with a new pulse; hotkey or monitor errors never restart themselves',()=>{
-  for(const [code,issue] of [[21,'unavailable'],[22,'hotkey'],[23,'display'],[24,'timeout']] as const){
+  for(const [code,issue] of [[21,'unavailable'],[22,'hotkey'],[23,'display'],[24,'timeout'],
+    [25,'paint'],[26,'exclude'],[27,'cover']] as const){
     const {p,children,advance}=fixture()
     p.ready();p.pulse(1);advance(7000);children[0].exit(code)
     assert.equal(p.snapshot().issue,issue)
@@ -109,4 +110,22 @@ test('a queued quick re-enable honors latest intent, including closure and late 
   children[1].ack();p.set(false);children[1].exit()
   advance(760);p.set(true);p.close();advance(100);await wait(100)
   assert.equal(children.length,2)
+})
+
+test('slow blackout setup reserves the pipe for cancellation until all windows are acknowledged',()=>{
+  for(const cancel of [true,false]){
+    const {p,children,advance}=fixture()
+    p.ready();p.pulse(1)
+    const child=children[0]
+    child.stdout.write('O')
+    advance();p.pulse(2);p.pulse(3)
+    assert.equal(child.sent,'P')
+    assert.equal(p.snapshot().shade,'starting')
+    if(cancel)p.set(false)
+    child.stdout.write('N\n')
+    p.pulse(4)
+    assert.equal(child.sent,cancel?'PQ':'PP')
+    assert.equal(p.snapshot().shade,cancel?'stopping':'on')
+    p.close();child.exit()
+  }
 })

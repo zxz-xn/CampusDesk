@@ -2,7 +2,7 @@
 
 这是 SwiftUI、UIKit 和原生 libwebrtc 的 iPad 工程，不是 Safari 快捷方式。最低 iPadOS 17，应用只接收视频并发送键鼠操作；不采集麦克风或摄像头视频流。相机只在扫码时由 VisionKit 使用。Windows 端已有的网页授权不能自动转入 App。
 
-> 此工程是独立的 0.2 实验客户端，不含网页 1.0 控制台。请先将 `Sources/Wire.swift` 的 `origin` 改为你自己部署的 HTTPS 根地址（不带尾斜杠），在 Xcode 选自己的 Team 与 Bundle ID。示例域名不提供服务。
+> 此工程是独立的 0.2 实验客户端，不含网页 1.1 控制台。请先将 `Sources/Wire.swift` 的 `origin` 改为你自己部署的 HTTPS 根地址（不带尾斜杠），在 Xcode 选自己的 Team 与 Bundle ID。示例域名不提供服务。
 
 ## 从 Windows 交给 Mac
 

@@ -1,9 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {isPolicy,qualityLabels,shadeHint,viewRequest,viewStatus,type ViewStatus} from '../packages/protocol/session'
+import {encodeStatus,decodeStatus,isPolicy,qualityLabels,shadeHint,viewRequest,viewStatus,type ViewStatus} from '../packages/protocol/session'
 import {profiles} from '../apps/windows-host/policy'
 import {inputLine} from '../packages/protocol'
-import {chord,WakeKeeper} from '../apps/ipad-web/session-tools'
+import {chord,WakeKeeper,pointerState,pointerMode} from '../apps/ipad-web/session-tools'
 import {fitFrame} from '../apps/windows-host/gpu-desktop'
 
 const status:ViewStatus={t:'desk',v:1,native:true,policy:'manual',cursor:false,shade:'off',issue:'none',
@@ -85,4 +85,27 @@ test('a system wake-lock release updates the switch; denials are nonfatal',async
   const denied=new WakeKeeper(async()=>{throw Error()},b=>labels.push(b))
   await denied.start()
   assert.equal(labels.at(-1),false)
+})
+test('hide local cursor only on a reported Windows pointer, never on stale or missing status',()=>{
+  assert.equal(pointerMode(undefined),'computer')
+  assert.equal(pointerMode('bad-value'),'computer')
+  assert.equal(pointerState('computer').hideLocal,false)
+  assert.deepEqual(pointerState('computer',status),{hideLocal:false,includeCursor:true,pending:true})
+  const confirmed={...status,cursor:true}
+  assert.deepEqual(pointerState('computer',confirmed),{hideLocal:true,includeCursor:true,pending:false})
+  assert.equal(pointerState('both',confirmed).hideLocal,false)
+  assert.deepEqual(pointerState('ipad',confirmed),{hideLocal:false,includeCursor:false,pending:true})
+  assert.equal(pointerState('computer',{...status,native:false}).pending,false)
+})
+test('v1.0 viewers still receive OFF on new curtain faults; v1.1 also reports the specific reason',()=>{
+  for(const issue of ['paint','exclude','cover'] as const){
+    const msg=encodeStatus({...status,issue})
+    const v1=JSON.parse(msg)
+    assert.ok(msg.length<=256&&viewStatus(v1))
+    assert.equal(v1.shade,'off')
+    assert.equal(v1.issue,'unavailable')
+    assert.equal(decodeStatus(v1).issue,issue)
+    assert.match(shadeHint(decodeStatus(v1)),/可见/)
+    assert.equal(decodeStatus(Object.assign(v1,{detail:'unknown'})).issue,'unavailable')
+  }
 })

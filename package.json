@@ -1,6 +1,6 @@
 {
   "name": "campusdesk",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "nativeVersion": "0.2.0",
   "description": "Single-user remote desktop for Windows and iPad",
   "private": true,

@@ -2,6 +2,7 @@
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
 #include <windows.h>
+#include <algorithm>
 #include <array>
 #include <charconv>
 #include <iostream>
@@ -72,8 +73,20 @@ static bool number(View field, int low, int high, int& value) {
     return result.ec == std::errc{} && result.ptr == end && value >= low && value <= high;
 }
 
+// MOUSEEVENTF_ABSOLUTE (without VIRTUALDESK) targets the captured primary
+// monitor. Reserve its six outer physical pixels for local hot-corner tools.
+// Clamp, never rescale: the rest of the desktop retains its original mapping.
+static int inset(int value, int pixels) {
+    const int margin = std::min(6, (pixels - 1) / 2);
+    // Windows projects the unsigned 16-bit coordinate to floor(v * pixels / 65536).
+    const int edge = margin ? 1 + (margin * 65536 - 1) / pixels : 0;
+    return std::clamp(value, edge, 65535 - edge);
+}
+
 class Input {
-    bool dry;
+    const bool dry;
+    const int dryWidth;
+    const int dryHeight;
     bool buttons[3]{};
     bool keys[512]{};
     bool warned = false;
@@ -97,7 +110,33 @@ class Input {
         return false;
     }
 
+    bool limitPosition(int& x, int& y) const {
+        int width = dryWidth, height = dryHeight;
+        if (!dry) {
+            // Re-read physical bounds on rotation or monitor changes; the video
+            // may be downscaled, and its encoded size is not the monitor size.
+            MONITORINFO info{};
+            info.cbSize = sizeof(info);
+            const auto primary = MonitorFromPoint(POINT{0,0}, MONITOR_DEFAULTTOPRIMARY);
+            if (!primary || !GetMonitorInfoW(primary, &info) ||
+                !(info.dwFlags & MONITORINFOF_PRIMARY)) return false;
+            width = info.rcMonitor.right - info.rcMonitor.left;
+            height = info.rcMonitor.bottom - info.rcMonitor.top;
+        }
+        if (width <= 0 || height <= 0) return false;
+        x = inset(x, width);
+        y = inset(y, height);
+        return true;
+    }
+
     bool mouse(DWORD flags, int x = 0, int y = 0, int wheel = 0) {
+        if ((flags & MOUSEEVENTF_MOVE) && !limitPosition(x, y)) {
+            // A display transition must neither move to an unverified point
+            // nor leave an already-held remote button stuck.
+            flags &= MOUSEEVENTF_LEFTUP | MOUSEEVENTF_MIDDLEUP | MOUSEEVENTF_RIGHTUP;
+            if (!flags) return false;
+            x = y = 0;
+        }
         INPUT event{};
         event.type = INPUT_MOUSE;
         event.mi.dx = x;
@@ -127,7 +166,7 @@ class Input {
     }
 
 public:
-    explicit Input(bool dryRun) : dry(dryRun) {}
+    Input(bool dryRun, int width, int height) : dry(dryRun), dryWidth(width), dryHeight(height) {}
 
     void reset() {
         for (int i = 0; i < 3; ++i) if (buttons[i]) button(i, false);
@@ -168,13 +207,23 @@ public:
 };
 
 int main(int argc, char** argv) {
-    const bool dry = argc == 2 && View(argv[1]) == "--dry-run";
+    const bool dry = (argc == 2 || argc == 4) && View(argv[1]) == "--dry-run";
     if (argc != 1 && !dry) return 2;
+    // Only a dry run can supply synthetic screen dimensions. A zero dimension
+    // simulates missing monitor information without touching the user's cursor.
+    int width = 1920, height = 1080;
+    if (argc == 4 && (!number(argv[2], 0, 65536, width) ||
+                      !number(argv[3], 0, 65536, height))) return 2;
     if (!dry && !ordinarySession()) {
         std::cerr << "Expected a non-elevated user session and a local input pipe.\n";
         return 3;
     }
-    Input input(dry);
+    if (!dry && !SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2) &&
+        !SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE)) {
+        std::cerr << "Cannot determine physical monitor coordinates.\n";
+        return 4;
+    }
+    Input input(dry, width, height);
     std::string line;
     bool invalid = false;
     char c;

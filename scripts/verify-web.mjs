@@ -52,9 +52,9 @@ export async function verifyPublic(root,route){
   } finally {await dispatcher.destroy()}
 }
 export function resultText(result) {
-  if(result==='current')return '原站 7 个公开文件与这版完全一致。请在 iPad 打开首页查看「随连版 1.0」。这不代表校园网串流已通过。'
+  if(result==='current')return '原站 7 个公开文件与这版完全一致。请在 iPad 打开首页查看「随连版 1.1」。这不代表校园网串流已通过。'
   if(result==='different')return '原站返回的文件与这版不一致。若刚更新，请稍后重新检查；不要清除网站数据或解除绑定。'
-  return '暂不能从这台电脑确认原站版本。请在 iPad 上看首页是否显示「随连版 1.0」，不要删除绑定。'
+  return '暂不能从这台电脑确认原站版本。请在 iPad 上看首页是否显示「随连版 1.1」，不要删除绑定。'
 }
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
   try{

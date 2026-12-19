@@ -1,5 +1,5 @@
 import {ControlLease,LIVE_PROTOCOL,PULSE_MS,type EndReason} from '../../packages/protocol/control'
-import {viewRequest,shadeHint,type ShadePolicy,type Surface,type ViewStatus} from '../../packages/protocol/session'
+import {encodeStatus,viewRequest,shadeHint,type ShadePolicy,type Surface,type ViewStatus} from '../../packages/protocol/session'
 import {GpuDesktop} from './gpu-desktop'
 import {LOCAL,service,localSDP} from '../../packages/protocol'
 import {isProfile,profiles,type Profile} from './policy'
@@ -28,7 +28,7 @@ let gpu:GpuDesktop|undefined, updates:RTCDataChannel|undefined, lastStatus=''
 function publish(force=false){
   if(!state?.connected||state.liveSid!==sid||!state.live||!picture||updates?.readyState!=='open')return
   const data:ViewStatus={t:'desk',v:1,...state.live,...picture.status()}
-  const text=JSON.stringify(data)
+  const text=encodeStatus(data)
   if(!force&&lastStatus===text)return
   try{updates.send(text);lastStatus=text}catch{/* normal channel loss is handled by the lease */}
 }
@@ -47,15 +47,15 @@ function displaySettings(s:Snapshot){
   el('shadeNow').textContent=on||pending?'恢复屏幕':'本次黑屏'
   el('shadeNow').setAttribute('aria-pressed',String(on))
   const hint=el('shadeHint')
-  hint.classList.toggle('alert',!!live&&live.issue!=='none')
+  hint.classList.toggle('alert',!!live&&(live.issue!=='none'||(s.connected&&s.shadePolicy==='off')))
   hint.textContent=s.connected&&live?
     [live.native?(live.cursor?'含电脑光标':'只保留 iPad 光标'):'兼容采集',
-      s.shadePolicy==='off'?'隐私屏未授权':shadeHint(live)].join(' · '):
+      s.shadePolicy==='off'?'实体屏可见，断开后选择「连接时自动黑屏」':shadeHint(live)].join(' · '):
     !s.canSetShade?'正式 HTTPS 入口绑定后才可开启隐私屏。':
     s.captureMode==='compat'?'使用 0.4 采集方式，含电脑光标，不支持隐私屏。':
-    s.shadePolicy==='auto'?'连接后遮挡本机所有屏幕，断开自动恢复。':
+    s.shadePolicy==='auto'?'连接后自动请求遮挡，断开恢复。请在电脑旁确认首次效果。':
     s.shadePolicy==='manual'?'仅在本次会话点击黑屏时遮挡，断开自动恢复。':
-    '仅本机可在未连接时授权隐私屏。默认保留实体屏显示。'
+    '实体屏可见。若要遮挡，先在此选择「连接时自动黑屏」。采集边框不代表黑屏。'
   el('escapeHint').hidden=s.shadePolicy==='off'
   publish()
 }

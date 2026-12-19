@@ -15,6 +15,9 @@ export function isPolicy(value:unknown):value is ShadePolicy {
 export type Shade='off'|'starting'|'on'|'stopping'
 export const shadeErrors={
   none:'',
+  paint:'隐私屏黑底绘制失败，电脑屏幕可见',
+  exclude:'系统不支持将遮罩排除出串流，电脑屏幕可见',
+  cover:'隐私屏未能在所有显示器上置顶，电脑屏幕可见',
   hotkey:'恢复快捷键被占用，未开启隐私屏',
   timeout:'连接心跳中断，已恢复屏幕',
   display:'显示设置变化，已恢复屏幕',
@@ -52,8 +55,20 @@ export function viewStatus(m:unknown):m is ViewStatus {
     typeof a.issue==='string'&&Object.hasOwn(shadeErrors,a.issue)&&
     (a.shade==='off'||a.shade==='starting'||a.shade==='on'||a.shade==='stopping')
 }
+// v1.0 ignores unknown fields but rejects unknown issue values. Even an
+// old client must learn that coverage was lost rather than keep a stale ON.
+function detail(value:unknown):value is 'paint'|'exclude'|'cover'{
+  return value==='paint'||value==='exclude'||value==='cover'
+}
+export function encodeStatus(s:ViewStatus){
+  return JSON.stringify(detail(s.issue)?{...s,issue:'unavailable',detail:s.issue}:s)
+}
+export function decodeStatus(s:ViewStatus):ViewStatus{
+  const d=(s as ViewStatus & {detail?:unknown}).detail
+  return s.issue==='unavailable'&&detail(d)?{...s,issue:d}:s
+}
 export function shadeHint(s:Surface){
-  if(s.shade==='on')return '隐私屏已开 · 断开自动恢复'
+  if(s.shade==='on')return '隐私屏已开启 · 断开自动恢复'
   if(s.shade==='starting')return '正在开启隐私屏…'
   if(s.shade==='stopping')return '正在恢复电脑屏幕…'
   if(s.issue!=='none')return shadeErrors[s.issue]

@@ -13,6 +13,8 @@ const standalone = window.matchMedia('(display-mode: standalone)').matches ||
   (navigator as Navigator & {standalone?:boolean}).standalone === true;
 const primary = el<HTMLButtonElement>('primary');
 const stats = el('stats');
+const displayFit = el<HTMLSelectElement>('displayFit');
+const theme = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
 let phase: State['phase'] | 'loading' = 'loading';
 let last: State | undefined;
 let captured: number | null = null;
@@ -31,9 +33,10 @@ function diagnostics(show: boolean) {
   el('diagnose').setAttribute('aria-expanded', String(show));
 }
 function showToolbar(show: boolean) {
+  el('toolbar').dataset.folded = String(!show);
   el('tools').hidden = !show;
   el('toggleBar').setAttribute('aria-expanded', String(show));
-  el('toggleBar').setAttribute('aria-label', show ? '收起工具栏' : '展开工具栏');
+  el('toggleBar').setAttribute('aria-label', show ? '收起侧栏' : '展开侧栏');
   if (!show) { diagnostics(false); tools.close(); }
 }
 function clearInput() {
@@ -52,6 +55,7 @@ function render(s: State) {
   phase = s.phase;
   tools.render(phase==='streaming',s.display);
   document.body.dataset.phase = phase;
+  if (theme && previous !== phase) theme.content = phase === 'streaming' ? '#090c10' : '#f4f7f6';
   el('home').hidden = phase === 'streaming';
   el('viewer').hidden = phase !== 'streaming';
   if (phase === 'streaming') {
@@ -62,7 +66,8 @@ function render(s: State) {
       pasteDialog.close();
       camera.close();
       diagnostics(false);
-      showToolbar(true);
+      showToolbar(false);
+      applyDisplayFit();
       focusRemote();
     }
     return;
@@ -154,12 +159,46 @@ el('disconnect').onclick = () => { clearInput(); client.disconnect(); };
 el('toggleBar').onclick = () => { showToolbar(el('tools').hidden); focusRemote(); };
 el('diagnose').onclick = () => { tools.close(); diagnostics(stats.hidden); focusRemote(); };
 
-// object-fit: contain. Ignore black bars; a drag that crosses a bar must still end.
+// Never crop a remote desktop. In landscape, auto fills small aspect-ratio
+// mismatches (e.g. 16:10 on a 4:3 iPad); portrait and ultrawide stay letterboxed.
+function applyDisplayFit() {
+  if (phase !== 'streaming') return;
+  const { width, height } = video.getBoundingClientRect();
+  if (!width || !height || !video.videoWidth || !video.videoHeight) return;
+  const ratio = (width * video.videoHeight) / (height * video.videoWidth);
+  const similar = width > height && video.videoWidth > video.videoHeight &&
+    ratio >= .8 && ratio <= 1.25;
+  const fill = displayFit.value === 'fill' || (displayFit.value === 'auto' && similar);
+  const fit = fill ? 'fill' : 'contain';
+  if (video.dataset.fit !== fit) {
+    if (captured !== null) clearInput();
+    video.dataset.fit = fit;
+  }
+  el('fitNote').textContent = fill && Math.abs(1 - ratio) > .01
+    ? '已拉伸，画面变形时请选等比'
+    : '完整显示桌面，保持原比例';
+}
+try {
+  const saved = localStorage.getItem('campusdesk.fit');
+  if (saved === 'fill' || saved === 'contain') displayFit.value = saved;
+} catch {}
+displayFit.onchange = () => {
+  applyDisplayFit();
+  try { localStorage.setItem('campusdesk.fit', displayFit.value); } catch {}
+};
+video.addEventListener('loadedmetadata', applyDisplayFit);
+video.addEventListener('resize', applyDisplayFit);
+if (typeof ResizeObserver === 'function') new ResizeObserver(applyDisplayFit).observe(video);
+else window.addEventListener('resize', applyDisplayFit);
+
+// Match the active CSS fit. Ignore letterboxing; a drag crossing it must still end.
 function point(e: MouseEvent, clamp = false) {
   const { left, top, width, height } = video.getBoundingClientRect();
   if (!width || !height || !video.videoWidth || !video.videoHeight) return;
   const scale = Math.min(width / video.videoWidth, height / video.videoHeight);
-  const w = video.videoWidth * scale, h = video.videoHeight * scale;
+  const fill = video.dataset.fit === 'fill';
+  const w = fill ? width : video.videoWidth * scale;
+  const h = fill ? height : video.videoHeight * scale;
   const x = (e.clientX - left - (width - w) / 2) / w;
   const y = (e.clientY - top - (height - h) / 2) / h;
   if (!clamp && (x < 0 || y < 0 || x > 1 || y > 1)) return;

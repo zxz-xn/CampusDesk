@@ -3,8 +3,8 @@ chcp 65001 >nul
 setlocal EnableExtensions DisableDelayedExpansion
 call "%~dp0scripts\env.cmd"
 if errorlevel 1 exit /b 1
-title CampusDesk 1.0
-echo CampusDesk 1.0 · 版本检查。不登录、不发布、不采集桌面、不遮挡屏幕。
+title CampusDesk 1.1
+echo CampusDesk 1.1 · 版本检查。不登录、不发布、不采集桌面、不遮挡屏幕。
 echo.
 echo [1/3] 运行中的宿主
 call "%~dp0启动宿主端.bat" --check-only
